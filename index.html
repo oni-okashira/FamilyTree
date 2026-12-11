@@ -2,10 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
   <title>The Lara Family Tree</title>
   <link rel="stylesheet" href="lib/family-chart.css">
   <style type="text/css">
+    * { box-sizing: border-box; }
     html, body {
       margin: 0;
       height: 100%;
@@ -16,9 +18,13 @@
       font: 14px sans-serif;
       display: flex;
       flex-direction: column;
+      /* dvh tracks the visible area as mobile browser toolbars show/hide */
+      height: 100vh;
+      height: 100dvh;
     }
     header {
       padding: 20px 24px 8px;
+      padding-top: max(20px, env(safe-area-inset-top));
       text-align: center;
     }
     h1 {
@@ -26,28 +32,36 @@
       font: 600 28px Georgia, serif;
       letter-spacing: 1px;
     }
-    /* Member card: avatar on top, name underneath. */
-    .f3 div.card-avatar {
-      width: 120px;
-      padding: 8px 6px;
-      box-sizing: border-box;
-      border-radius: 8px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
+    /* Member: a small round avatar with the name underneath. The label hangs
+       below the circle so connecting lines meet the avatar itself. */
+    .f3 div.card .card-inner.card-avatar {
+      --avatar-size: 30px;
+      position: relative;
+      width: var(--avatar-size);
+      height: var(--avatar-size);
+      min-height: 0;
+      padding: 0;
+      border-radius: 50%;
+      background: #000;
+      overflow: visible;
     }
+    /* The white ring marks whoever was clicked last. */
+    .f3 div.card-main .card-inner.card-avatar { outline: none; }
+    .f3 div.card.is-selected .card-inner.card-avatar { outline: 4px solid rgb(220, 220, 220); }
     .f3 div.card-avatar .person-icon {
-      width: 72px;
-      height: 72px;
+      width: 100%;
+      height: 100%;
       margin: 0;
       padding: 0;
       border-radius: 50%;
       overflow: hidden;
-      flex: 0 0 auto;
+      background: var(--genderless-color);
     }
+    .f3 div.card-male .person-icon { background: var(--male-color); }
+    .f3 div.card-female .person-icon { background: var(--female-color); }
     .f3 div.card-avatar .person-icon img,
     .f3 div.card-avatar .person-icon svg {
+      display: block;
       width: 100%;
       height: 100%;
       padding: 0;
@@ -56,17 +70,44 @@
       border-radius: 50%;
     }
     .f3 div.card-avatar .card-label {
-      margin-top: 6px;
+      position: absolute;
+      top: calc(100% + 5px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: 92px;
+      padding: 0 2px;
+      background: #000; /* hide any line passing behind the name */
+      font-size: 13px;
       line-height: 1.2;
+      text-align: center;
       word-break: break-word;
     }
+    /* Former spouses are joined by a dashed line. */
+    .f3 .link.former-spouse { stroke-dasharray: 6 5; }
     #FamilyChart {
-      flex: 1;
+      flex: 1 1 auto;
+      min-height: 0;
       width: 100%;
       /* family-chart draws its connecting lines in white, so keep the
          background dark. */
       background-color: #000;
       color: #fff;
+      /* let d3-zoom handle pinch/drag instead of the page scrolling */
+      touch-action: none;
+    }
+    .hint {
+      padding: 8px 16px;
+      padding-bottom: max(8px, env(safe-area-inset-bottom));
+      color: #888;
+      font-size: 12px;
+      text-align: center;
+    }
+
+    /* Phones: smaller title and cards so names stay readable. */
+    @media (max-width: 600px) {
+      header { padding: 12px 12px 4px; padding-top: max(12px, env(safe-area-inset-top)); }
+      h1 { font-size: 20px; }
+      .f3 div.card-avatar .card-label { width: 80px; }
     }
   </style>
 </head>
@@ -75,12 +116,59 @@
     <h1>The Lara Family Tree</h1>
   </header>
   <div id="FamilyChart" class="f3"></div>
+  <div class="hint">Tap a person to see their family · Pinch or drag to move around</div>
 
   <script src="lib/d3.v7.min.js"></script>
   <script src="lib/family-chart.min.js"></script>
   <script src="family-data.js"></script>
   <script>
-    var chart = f3.createChart("#FamilyChart", familyTreeData);
+    // The tree starts centered on the oldest couple, Severino and Evelina.
+    var COUPLE_IDS = ["16", "17"];
+    var selectedId = null; // whoever was clicked last, if anyone
+    var expandTimer;
+    var phoneQuery = window.matchMedia("(max-width: 600px)");
+
+    // Who is currently on screen: Severino and Evelina with their children at
+    // first, plus EXPAND_LEVELS generations below everyone clicked since.
+    var EXPAND_LEVELS = 2;
+    var peopleById = {};
+    familyTreeData.forEach(function (p) { peopleById[p.id] = p; });
+    var visibleIds = {};
+    COUPLE_IDS.forEach(function (id) { visibleIds[id] = true; });
+    reveal(COUPLE_IDS[0], 1);
+
+    // Make a person's descendants (and their spouses) visible, down to the
+    // given number of levels. Returns true if anyone new was added.
+    function reveal(id, levels) {
+      if (levels < 1) return false;
+      var added = false;
+      (peopleById[id].rels.children || []).forEach(function (childId) {
+        [childId].concat(peopleById[childId].rels.spouses || []).forEach(function (pid) {
+          if (!visibleIds[pid]) { visibleIds[pid] = true; added = true; }
+        });
+        if (reveal(childId, levels - 1)) added = true;
+      });
+      return added;
+    }
+
+    // A copy of the visible people, with links to hidden people left out.
+    function visibleData() {
+      return familyTreeData.filter(function (p) { return visibleIds[p.id]; }).map(function (p) {
+        var rels = {};
+        Object.keys(p.rels).forEach(function (type) {
+          rels[type] = p.rels[type].filter(function (id) { return visibleIds[id]; });
+        });
+        return { id: p.id, data: Object.assign({}, p.data), rels: rels };
+      });
+    }
+
+    var chart = f3.createChart("#FamilyChart", visibleData())
+      .setTransitionTime(600)
+      .setAncestryDepth(10)
+      .setProgenyDepth(10)
+      .setSingleParentEmptyCard(false) // no blank circle for an unlisted parent
+      .setShowSiblingsOfMain(true);
+
     // Avatar above the name. To use a real photo, add an "avatar" field with
     // an image URL/path to a person's data in family-data.js.
     var defaultAvatar =
@@ -92,7 +180,7 @@
       });
     }
     chart.setCardHtml()
-      .setCardDim({ w: 120, h: 120 })
+      .setCardDim({ w: 30, h: 30 })
       .setCardInnerHtmlCreator(function (d) {
         var p = d.data.data;
         var name = esc((p["first name"] || "") + " " + (p["last name"] || "")).trim();
@@ -103,15 +191,116 @@
           '<div class="person-icon">' + avatar + '</div>' +
           '<div class="card-label">' + name + '</div>' +
           '</div>';
+      })
+      // Clicking someone centers on them, then expands the levels below them.
+      // Nobody already on screen is hidden.
+      .setOnCardClick(function (event, d) {
+        selectedId = d.data.id;
+        markSelected();
+        centerOnPerson(selectedId, 600);
+        clearTimeout(expandTimer);
+        expandTimer = setTimeout(function () {
+          if (!reveal(selectedId, EXPAND_LEVELS)) return;
+          chart.updateData(visibleData());
+          refreshView(); // keeps the clicked person centered as the tree grows
+        }, 650);
       });
-    chart.setCardXSpacing(150).setCardYSpacing(170);
-    // Show every generation at once instead of the library's default
-    // focused view around the "main" person (first entry in the data).
-    chart.setAncestryDepth(10).setProgenyDepth(10).setShowSiblingsOfMain(true);
-    // The chart only shows the main person's ancestors and descendants, so
-    // centre it on the oldest couple (Severino, id "16") to include every branch.
-    chart.updateMainId("16");
+
+    function applySpacing() {
+      if (phoneQuery.matches) {
+        chart.setCardXSpacing(86).setCardYSpacing(130);
+      } else {
+        chart.setCardXSpacing(110).setCardYSpacing(120);
+      }
+    }
+
+    // Put the midpoint between Severino and Evelina at the horizontal center,
+    // zoomed out just enough to show the whole tree, but never so far that
+    // names become unreadable (on phones you drag to see the rest).
+    function centerOnCouple(transitionTime) {
+      var tree = chart.store.getTree();
+      var couple = tree.data.filter(function (d) {
+        return COUPLE_IDS.indexOf(d.data.id) !== -1;
+      });
+      var box = chart.svg.getBoundingClientRect();
+      var midX = d3.mean(couple, function (d) { return d.x; });
+      var left = -tree.dim.x_off, top = -tree.dim.y_off;
+      var halfWidth = Math.max(midX - left, left + tree.dim.width - midX);
+      var fit = Math.min(1, box.width / (2 * halfWidth), box.height / tree.dim.height);
+      var k = Math.max(fit, phoneQuery.matches ? 0.8 : 0.5);
+      var x = box.width / 2 - midX * k;
+      // Center vertically when it fits; otherwise start at the top.
+      var y = Math.max(0, (box.height - tree.dim.height * k) / 2) - top * k;
+      moveView(x, y, k, transitionTime);
+    }
+
+    // Center on one person, keeping the current zoom level.
+    function centerOnPerson(id, transitionTime) {
+      var person = chart.store.getTree().data.find(function (d) { return d.data.id === id; });
+      if (!person) return;
+      var box = chart.svg.getBoundingClientRect();
+      var k = d3.zoomTransform(zoomElement()).k;
+      moveView(box.width / 2 - person.x * k, box.height / 2 - person.y * k, k, transitionTime);
+    }
+
+    function markSelected() {
+      var id = selectedId || COUPLE_IDS[0];
+      document.querySelectorAll("#FamilyChart .card").forEach(function (card) {
+        card.classList.toggle("is-selected", card.getAttribute("data-id") === id);
+      });
+    }
+
+    // Couples are marked as former with a "formerSpouses" list in
+    // family-data.js, on either person.
+    function isFormer(a, b) {
+      return (a.formerSpouses || []).indexOf(b.id) !== -1 ||
+        (b.formerSpouses || []).indexOf(a.id) !== -1;
+    }
+
+    function markFormerSpouses() {
+      d3.selectAll("#FamilyChart path.link").classed("former-spouse", function (d) {
+        if (!d.spouse) return false;
+        var a = peopleById[d.source.data.id], b = peopleById[d.target.data.id];
+        return !!(a && b && isFormer(a, b));
+      });
+    }
+
+    function zoomElement() {
+      return chart.svg.__zoomObj ? chart.svg : chart.svg.parentNode;
+    }
+
+    function moveView(x, y, k, transitionTime) {
+      var el = zoomElement();
+      var sel = d3.select(el);
+      (transitionTime ? sel.transition().duration(transitionTime) : sel.interrupt())
+        .call(el.__zoomObj.transform, d3.zoomIdentity.translate(x, y).scale(k));
+    }
+
+    function refreshView() {
+      chart.updateTree({ tree_position: "inherit" });
+      markSelected();
+      markFormerSpouses();
+      if (selectedId) centerOnPerson(selectedId, 600);
+      else centerOnCouple(600);
+    }
+
+    applySpacing();
+    chart.updateMainId(COUPLE_IDS[0]);
     chart.updateTree({ initial: true });
+    markSelected();
+    markFormerSpouses();
+    centerOnCouple(0);
+
+    // Re-layout when rotating a phone or resizing across the breakpoint.
+    phoneQuery.addEventListener("change", function () {
+      applySpacing();
+      refreshView();
+    });
+    var resizeTimer;
+    window.addEventListener("resize", function () {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(refreshView, 200);
+    });
   </script>
 </body>
 </html>

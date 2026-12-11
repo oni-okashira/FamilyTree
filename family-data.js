@@ -3,6 +3,8 @@
 // people's ids. Relationships must be recorded on both sides (e.g. a
 // spouse link needs an entry in each person's rels.spouses).
 // See https://github.com/donatso/family-chart/blob/master/docs/data-format.md
+// To show a couple as former spouses (dashed line), keep them in each other's
+// rels.spouses and add formerSpouses: ["<other id>"] next to one person's id.
 var familyTreeData = [
   {
     id: "1",
@@ -245,23 +247,29 @@ var familyTreeData = [
   },
   {
     id: "21",
+    formerSpouses: ["44"],
     data: {
       "first name": "Divina",
       "last name": "Lara",
       gender: "F"
     },
     rels: {
+      spouses: ["44"],
+      children: ["30", "31"],
       parents: ["16", "17"]
     }
   },
   {
     id: "22",
+    formerSpouses: ["45"],
     data: {
       "first name": "Patrick",
       "last name": "Lara",
       gender: "M"
     },
     rels: {
+      spouses: ["45"],
+      children: ["32", "33", "34"],
       parents: ["16", "17"]
     }
   },
@@ -273,17 +281,22 @@ var familyTreeData = [
       gender: "M"
     },
     rels: {
+      spouses: ["35"],
+      children: ["36", "37", "38"],
       parents: ["16", "17"]
     }
   },
   {
     id: "24",
+    formerSpouses: ["43"],
     data: {
       "first name": "Marcelino",
       "last name": "Lara",
       gender: "M"
     },
     rels: {
+      spouses: ["39", "43"],
+      children: ["40", "41", "42"],
       parents: ["16", "17"]
     }
   },
@@ -341,6 +354,190 @@ var familyTreeData = [
     },
     rels: {
       parents: ["20", "25"]
+    }
+  },
+  {
+    id: "30",
+    data: {
+      "first name": "JR",
+      "last name": "Legaspi",
+      gender: "M"
+    },
+    rels: {
+      parents: ["21", "44"]
+    }
+  },
+  {
+    id: "31",
+    data: {
+      "first name": "RJ",
+      "last name": "Legaspi",
+      gender: "M"
+    },
+    rels: {
+      parents: ["21", "44"]
+    }
+  },
+  {
+    id: "32",
+    data: {
+      "first name": "Patrick",
+      "last name": "Lara",
+      gender: "M"
+    },
+    rels: {
+      parents: ["22", "45"]
+    }
+  },
+  {
+    id: "33",
+    data: {
+      "first name": "Jan",
+      "last name": "Lara",
+      gender: "M"
+    },
+    rels: {
+      parents: ["22", "45"]
+    }
+  },
+  {
+    id: "34",
+    data: {
+      "first name": "Iara",
+      "last name": "Lara",
+      gender: "F"
+    },
+    rels: {
+      parents: ["22", "45"]
+    }
+  },
+  {
+    id: "35",
+    data: {
+      "first name": "Winnie",
+      "last name": "Lara",
+      gender: "F"
+    },
+    rels: {
+      spouses: ["23"],
+      children: ["36", "37", "38"]
+    }
+  },
+  {
+    id: "36",
+    data: {
+      "first name": "Camille",
+      "last name": "Lara",
+      gender: "F"
+    },
+    rels: {
+      parents: ["23", "35"]
+    }
+  },
+  {
+    id: "37",
+    data: {
+      "first name": "Corrine",
+      "last name": "Lara",
+      gender: "F"
+    },
+    rels: {
+      parents: ["23", "35"]
+    }
+  },
+  {
+    id: "38",
+    data: {
+      "first name": "Celeste",
+      "last name": "Lara",
+      gender: "F"
+    },
+    rels: {
+      parents: ["23", "35"]
+    }
+  },
+  {
+    id: "39",
+    data: {
+      "first name": "Rose",
+      "last name": "Lara",
+      gender: "F"
+    },
+    rels: {
+      spouses: ["24"],
+      children: ["40", "41"]
+    }
+  },
+  {
+    id: "40",
+    data: {
+      "first name": "Alyana",
+      "last name": "Lara",
+      gender: "F"
+    },
+    rels: {
+      parents: ["24", "39"]
+    }
+  },
+  {
+    id: "41",
+    data: {
+      "first name": "Noah",
+      "last name": "Lara",
+      gender: "M"
+    },
+    rels: {
+      parents: ["24", "39"]
+    }
+  },
+  {
+    id: "42",
+    data: {
+      "first name": "Selina",
+      "last name": "Lara",
+      gender: "F"
+    },
+    rels: {
+      parents: ["24", "43"]
+    }
+  },
+  {
+    // Selina's mother; name unknown, so shown as an avatar with no name.
+    id: "43",
+    data: {
+      "first name": "",
+      "last name": "",
+      gender: "F"
+    },
+    rels: {
+      spouses: ["24"],
+      children: ["42"]
+    }
+  },
+  {
+    // Divina's partner; name unknown, so shown as an avatar with no name.
+    id: "44",
+    data: {
+      "first name": "",
+      "last name": "",
+      gender: "M"
+    },
+    rels: {
+      spouses: ["21"],
+      children: ["30", "31"]
+    }
+  },
+  {
+    // Patrick's partner; name unknown, so shown as an avatar with no name.
+    id: "45",
+    data: {
+      "first name": "",
+      "last name": "",
+      gender: "F"
+    },
+    rels: {
+      spouses: ["22"],
+      children: ["32", "33", "34"]
     }
   }
 ];
