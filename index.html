@@ -83,7 +83,10 @@
       word-break: break-word;
     }
     /* Former spouses are joined by a dashed line. */
-    .f3 .link.former-spouse { stroke-dasharray: 6 5; }
+    .f3 .link.former-spouse, .f3 .arch.former-spouse { stroke-dasharray: 6 5; }
+    /* Spouse lines that arch over other people (see drawArches). */
+    .f3 .link.arched { visibility: hidden; }
+    .f3 .arch { fill: none; stroke: #fff; stroke-width: 1px; }
     #FamilyChart {
       flex: 1 1 auto;
       min-height: 0;
@@ -206,6 +209,40 @@
         }, 650);
       });
 
+    // The library lines up every spouse on the same side of a person, so the
+    // lines to the far ones run behind the near ones. Instead, put the person
+    // between their first two spouses (current spouse first), and connect any
+    // further spouses with a line that arches over the people in between.
+    // The positions used stay the same, so nothing else moves.
+    var arches = []; // [{ person, spouse, level }] drawn by drawArches()
+
+    chart.beforeUpdate = function () {
+      arches = [];
+      chart.store.getTree().data.forEach(function (person) {
+        if (!person.spouses || person.spouses.length < 2) return;
+        var me = peopleById[person.data.id];
+        var spouses = person.spouses.slice().sort(function (a, b) {
+          return isFormer(me, peopleById[a.data.id]) - isFormer(me, peopleById[b.data.id]);
+        });
+        if (!person._spousesArranged) {
+          // Slots from the person outward, as the library placed them.
+          var slots = [person.x].concat(person.spouses.map(function (sp) { return sp.x; }));
+          spouses[0].x = slots[0];
+          person.x = slots[1];
+          spouses.slice(1).forEach(function (sp, n) { sp.x = slots[n + 2]; });
+          person._spousesArranged = true;
+        }
+        spouses.forEach(function (sp, n) {
+          if (n < 2) {
+            sp.sx = (person.x + sp.x) / 2; // children's lines start between parents
+          } else {
+            sp.sx = sp.x; // children hang from this spouse
+            arches.push({ person: person, spouse: sp, level: n - 1 });
+          }
+        });
+      });
+    };
+
     function applySpacing() {
       if (phoneQuery.matches) {
         chart.setCardXSpacing(86).setCardYSpacing(130);
@@ -257,12 +294,47 @@
         (b.formerSpouses || []).indexOf(a.id) !== -1;
     }
 
-    function markFormerSpouses() {
-      d3.selectAll("#FamilyChart path.link").classed("former-spouse", function (d) {
+    function isArched(d) {
+      return arches.some(function (a) {
+        return (d.source === a.person && d.target === a.spouse) ||
+          (d.source === a.spouse && d.target === a.person);
+      });
+    }
+
+    // Style the library's spouse lines, and draw the arching ones.
+    function decorateLinks() {
+      var links = d3.selectAll("#FamilyChart path.link");
+      links.classed("former-spouse", function (d) {
         if (!d.spouse) return false;
         var a = peopleById[d.source.data.id], b = peopleById[d.target.data.id];
         return !!(a && b && isFormer(a, b));
       });
+      links.classed("arched", function (d) { return !!d.spouse && isArched(d); });
+      drawArches();
+    }
+
+    function drawArches() {
+      var view = d3.select("#FamilyChart .links_view");
+      var group = view.select("g.arches");
+      if (group.empty()) group = view.append("g").attr("class", "arches");
+      var paths = group.selectAll("path").data(arches);
+      paths.exit().remove();
+      paths.enter().append("path").attr("class", "arch")
+        .merge(paths)
+        .classed("former-spouse", function (a) {
+          return isFormer(peopleById[a.person.data.id], peopleById[a.spouse.data.id]);
+        })
+        .attr("d", function (a) {
+          var x1 = a.person.x, x2 = a.spouse.x, y = a.person.y;
+          var top = y - 16 - 12 * a.level; // higher for each partner further out
+          var r = 6 * (x2 > x1 ? 1 : -1);  // rounded corners
+          return "M" + x1 + "," + y + "V" + (top + 6) +
+            "Q" + x1 + "," + top + " " + (x1 + r) + "," + top +
+            "H" + (x2 - r) +
+            "Q" + x2 + "," + top + " " + x2 + "," + (top + 6) + "V" + y;
+        })
+        .style("opacity", 0)
+        .transition().delay(300).duration(400).style("opacity", 1);
     }
 
     function zoomElement() {
@@ -279,7 +351,7 @@
     function refreshView() {
       chart.updateTree({ tree_position: "inherit" });
       markSelected();
-      markFormerSpouses();
+      decorateLinks();
       if (selectedId) centerOnPerson(selectedId, 600);
       else centerOnCouple(600);
     }
@@ -288,7 +360,7 @@
     chart.updateMainId(COUPLE_IDS[0]);
     chart.updateTree({ initial: true });
     markSelected();
-    markFormerSpouses();
+    decorateLinks();
     centerOnCouple(0);
 
     // Re-layout when rotating a phone or resizing across the breakpoint.
