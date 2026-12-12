@@ -707,8 +707,8 @@ var familyTreeData = [
   {
     id: "59",
     data: {
-      "first name": "Marc",
-      "last name": "Ambrosio",
+      "first name": "",
+      "last name": "",
       gender: "M"
     },
     rels: {
