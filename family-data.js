@@ -5,6 +5,8 @@
 // See https://github.com/donatso/family-chart/blob/master/docs/data-format.md
 // To show a couple as former spouses (dashed line), keep them in each other's
 // rels.spouses and add formerSpouses: ["<other id>"] next to one person's id.
+// To show a child as adopted (dashed line to the parents), add adopted: true
+// next to the child's id.
 var familyTreeData = [
   {
     id: "1",
@@ -320,6 +322,8 @@ var familyTreeData = [
       gender: "M"
     },
     rels: {
+      spouses: ["50"],
+      children: ["51", "52", "53"],
       parents: ["20", "25"]
     }
   },
@@ -331,17 +335,22 @@ var familyTreeData = [
       gender: "M"
     },
     rels: {
+      spouses: ["54"],
+      children: ["55", "56", "57", "58"],
       parents: ["20", "25"]
     }
   },
   {
     id: "28",
+    formerSpouses: ["59"],
     data: {
       "first name": "Joevelyn",
       "last name": "Lara",
       gender: "F"
     },
     rels: {
+      spouses: ["59"],
+      children: ["60", "61"],
       parents: ["20", "25"]
     }
   },
@@ -375,6 +384,8 @@ var familyTreeData = [
       gender: "M"
     },
     rels: {
+      spouses: ["46"],
+      children: ["47"],
       parents: ["21", "44"]
     }
   },
@@ -386,6 +397,8 @@ var familyTreeData = [
       gender: "M"
     },
     rels: {
+      spouses: ["48"],
+      children: ["49"],
       parents: ["22", "45"]
     }
   },
@@ -538,6 +551,193 @@ var familyTreeData = [
     rels: {
       spouses: ["22"],
       children: ["32", "33", "34"]
+    }
+  },
+  {
+    id: "46",
+    data: {
+      "first name": "Alexus",
+      "last name": "Legaspi",
+      gender: "F"
+    },
+    rels: {
+      spouses: ["31"],
+      children: ["47"]
+    }
+  },
+  {
+    id: "47",
+    data: {
+      "first name": "Luna",
+      "last name": "Legaspi",
+      gender: "F"
+    },
+    rels: {
+      parents: ["31", "46"]
+    }
+  },
+  {
+    id: "48",
+    data: {
+      "first name": "Joan",
+      "last name": "Lara",
+      gender: "F"
+    },
+    rels: {
+      spouses: ["32"],
+      children: ["49"]
+    }
+  },
+  {
+    id: "49",
+    data: {
+      "first name": "Kailey",
+      "last name": "Lara",
+      gender: "F"
+    },
+    rels: {
+      parents: ["32", "48"]
+    }
+  },
+  {
+    id: "50",
+    data: {
+      "first name": "Angela",
+      "last name": "Lara",
+      gender: "F"
+    },
+    rels: {
+      spouses: ["26"],
+      children: ["51", "52", "53"]
+    }
+  },
+  {
+    id: "51",
+    data: {
+      "first name": "Ida",
+      "last name": "Lara",
+      gender: "F"
+    },
+    rels: {
+      parents: ["26", "50"]
+    }
+  },
+  {
+    id: "52",
+    adopted: true,
+    data: {
+      "first name": "James",
+      "last name": "Lara",
+      gender: "M"
+    },
+    rels: {
+      parents: ["26", "50"]
+    }
+  },
+  {
+    id: "53",
+    adopted: true,
+    data: {
+      "first name": "Peyton",
+      "last name": "Lara",
+      gender: "F"
+    },
+    rels: {
+      parents: ["26", "50"]
+    }
+  },
+  {
+    id: "54",
+    data: {
+      "first name": "Maricar",
+      "last name": "Lara",
+      gender: "F"
+    },
+    rels: {
+      spouses: ["27"],
+      children: ["55", "56", "57", "58"]
+    }
+  },
+  {
+    id: "55",
+    data: {
+      "first name": "Jackson",
+      "last name": "Lara",
+      gender: "M"
+    },
+    rels: {
+      parents: ["27", "54"]
+    }
+  },
+  {
+    id: "56",
+    data: {
+      "first name": "Jameson",
+      "last name": "Lara",
+      gender: "M"
+    },
+    rels: {
+      parents: ["27", "54"]
+    }
+  },
+  {
+    // Placeholder child: name not known yet.
+    id: "57",
+    data: {
+      "first name": "",
+      "last name": "Lara",
+      gender: "M"
+    },
+    rels: {
+      parents: ["27", "54"]
+    }
+  },
+  {
+    // Placeholder child: name not known yet.
+    id: "58",
+    data: {
+      "first name": "",
+      "last name": "Lara",
+      gender: "M"
+    },
+    rels: {
+      parents: ["27", "54"]
+    }
+  },
+  {
+    id: "59",
+    data: {
+      "first name": "Marc",
+      "last name": "Ambrosio",
+      gender: "M"
+    },
+    rels: {
+      spouses: ["28"],
+      children: ["60", "61"]
+    }
+  },
+  {
+    // Twin of Jerico
+    id: "60",
+    data: {
+      "first name": "Mason",
+      "last name": "Ambrosio",
+      gender: "M"
+    },
+    rels: {
+      parents: ["28", "59"]
+    }
+  },
+  {
+    // Twin of Mason
+    id: "61",
+    data: {
+      "first name": "Jerico",
+      "last name": "Ambrosio",
+      gender: "M"
+    },
+    rels: {
+      parents: ["28", "59"]
     }
   }
 ];

@@ -83,7 +83,8 @@
       word-break: break-word;
     }
     /* Former spouses are joined by a dashed line. */
-    .f3 .link.former-spouse, .f3 .arch.former-spouse { stroke-dasharray: 6 5; }
+    /* Former spouses and adopted children are joined by a dashed line. */
+    .f3 .link.former-spouse, .f3 .arch.former-spouse, .f3 .link.adopted { stroke-dasharray: 6 5; }
     /* Spouse lines that arch over other people (see drawArches). */
     .f3 .link.arched { visibility: hidden; }
     .f3 .arch { fill: none; stroke: #fff; stroke-width: 1px; }
@@ -308,6 +309,12 @@
         if (!d.spouse) return false;
         var a = peopleById[d.source.data.id], b = peopleById[d.target.data.id];
         return !!(a && b && isFormer(a, b));
+      });
+      links.classed("adopted", function (d) {
+        if (d.spouse) return false;
+        var child = Array.isArray(d.target) ? d.source : d.target; // line from child to parents
+        var person = child && child.data && peopleById[child.data.id];
+        return !!(person && person.adopted);
       });
       links.classed("arched", function (d) { return !!d.spouse && isArched(d); });
       drawArches();
