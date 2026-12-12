@@ -38,7 +38,7 @@ var familyTreeData = [
     id: "8",
     data: {
       "first name": "Joan Patricia",
-      "last name": "Lara",
+      "last name": "De Guzman",
       gender: "F"
     },
     rels: {
