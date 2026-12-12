@@ -120,7 +120,7 @@
     <h1>The Lara Family Tree</h1>
   </header>
   <div id="FamilyChart" class="f3"></div>
-  <div class="hint">Tap a person to see their family · Pinch or drag to move around</div>
+  <div class="hint">Tap a person to show or hide their family · Pinch or drag to move around</div>
 
   <script src="lib/d3.v7.min.js"></script>
   <script src="lib/family-chart.min.js"></script>
@@ -153,6 +153,30 @@
         if (reveal(childId, levels - 1)) added = true;
       });
       return added;
+    }
+
+    // True if everyone within the given number of levels below a person (and
+    // their spouses) is already on screen.
+    function isOpen(id, levels) {
+      if (levels < 1) return true;
+      return (peopleById[id].rels.children || []).every(function (childId) {
+        return [childId].concat(peopleById[childId].rels.spouses || []).every(function (pid) {
+          return visibleIds[pid];
+        }) && isOpen(childId, levels - 1);
+      });
+    }
+
+    // Hide everyone below a person, at every level, with their spouses.
+    // Severino and Evelina's children always stay on screen.
+    function hideBelow(id) {
+      (peopleById[id].rels.children || []).forEach(function (childId) {
+        hideBelow(childId);
+        [childId].concat(peopleById[childId].rels.spouses || []).forEach(function (pid) {
+          delete visibleIds[pid];
+        });
+      });
+      COUPLE_IDS.forEach(function (cid) { visibleIds[cid] = true; });
+      reveal(COUPLE_IDS[0], 1);
     }
 
     // A copy of the visible people, with links to hidden people left out.
@@ -196,15 +220,19 @@
           '<div class="card-label">' + name + '</div>' +
           '</div>';
       })
-      // Clicking someone centers on them, then expands the levels below them.
-      // Nobody already on screen is hidden.
+      // Clicking someone centers on them, then shows the two levels below
+      // them, or hides everyone below them if those levels are already showing.
       .setOnCardClick(function (event, d) {
         selectedId = d.data.id;
         markSelected();
         centerOnPerson(selectedId, 600);
         clearTimeout(expandTimer);
         expandTimer = setTimeout(function () {
-          if (!reveal(selectedId, EXPAND_LEVELS)) return;
+          var id = selectedId;
+          if (!(peopleById[id].rels.children || []).length) return;
+          // Toggle: hide the family below if it's all showing, else show it.
+          if (isOpen(id, EXPAND_LEVELS)) hideBelow(id);
+          else reveal(id, EXPAND_LEVELS);
           chart.updateData(visibleData());
           refreshView(); // keeps the clicked person centered as the tree grows
         }, 650);
